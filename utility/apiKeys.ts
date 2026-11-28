@@ -1,7 +1,7 @@
 import { api_instance } from "@/global";
 
 /** Public MCP endpoint that AI assistants connect to. */
-export const MCP_SERVER_URL = "https://buzzclips.app/mcp";
+export const MCP_SERVER_URL = "https://buzzclips.app/api/mcp";
 
 /** Backend cap on simultaneously active keys per user. */
 export const MAX_ACTIVE_API_KEYS = 10;

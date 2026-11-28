@@ -44,7 +44,7 @@ describe("IntegrationsSettings", () => {
       key(3, { expiresAt: future(-1) }),
     ]);
     render(<IntegrationsSettings />);
-    expect(screen.getAllByText("https://buzzclips.app/mcp").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("https://buzzclips.app/api/mcp").length).toBeGreaterThan(0);
     expect(await screen.findByText("Key 1")).toBeInTheDocument();
     expect(screen.getByText("Expires soon")).toBeInTheDocument();
     expect(screen.getByText("Expired")).toBeInTheDocument();

@@ -25,7 +25,7 @@ describe("size check", () => {
     expect(isFileTooLarge({ size: MAX_UPLOAD_BYTES })).toBe(false);
     expect(isFileTooLarge({ size: MAX_UPLOAD_BYTES + 1 })).toBe(true);
     expect(() => assertUploadSize({ size: 10 })).not.toThrow();
-    expect(() => assertUploadSize({ size: MAX_UPLOAD_BYTES + 1 })).toThrow("Max 2 GB");
+    expect(() => assertUploadSize({ size: MAX_UPLOAD_BYTES + 1 })).toThrow("Max file size is 2 GB");
   });
 });
 
@@ -81,8 +81,8 @@ describe("uploadErrorFromResponse", () => {
 });
 
 describe("describeUploadError", () => {
-  it("shows Max 2 GB for the size check", () => {
-    expect(describeUploadError(new UploadTooLargeError())).toBe("Max 2 GB");
+  it("shows the 2 GB size message for the size check", () => {
+    expect(describeUploadError(new UploadTooLargeError())).toBe("Max file size is 2 GB");
   });
 
   it("shows the server's message for size, not-found and not-authorized errors", () => {
@@ -98,22 +98,23 @@ describe("describeUploadError", () => {
 
   it("shows the rate-limit message using Retry-After", () => {
     expect(describeUploadError(new UploadRequestError({ status: 429, message: "x", retryAfterSeconds: 17 }))).toBe(
-      "Too many uploads, try again in 17s"
+      "Too many uploads, try again in 17 seconds."
     );
     expect(describeUploadError(new UploadRequestError({ status: 429, message: "x" }))).toBe(
-      "Too many uploads, try again in 60s"
+      "Too many uploads, try again in 60 seconds."
     );
-    expect(rateLimitMessage(3)).toBe("Too many uploads, try again in 3s");
+    expect(rateLimitMessage(3)).toBe("Too many uploads, try again in 3 seconds.");
+    expect(rateLimitMessage(1)).toBe("Too many uploads, try again in 1 second.");
   });
 
   it("handles axios errors from the legacy path", () => {
     expect(describeUploadError({ response: { status: 429, headers: { "retry-after": "9" } } })).toBe(
-      "Too many uploads, try again in 9s"
+      "Too many uploads, try again in 9 seconds."
     );
     expect(describeUploadError({ response: { status: 429, headers: { "Retry-After": 4 } } })).toBe(
-      "Too many uploads, try again in 4s"
+      "Too many uploads, try again in 4 seconds."
     );
-    expect(describeUploadError({ response: { status: 429 } })).toBe("Too many uploads, try again in 60s");
+    expect(describeUploadError({ response: { status: 429 } })).toBe("Too many uploads, try again in 60 seconds.");
     expect(describeUploadError({ response: { status: 413, data: { message: "Too big" } } })).toBe("Too big");
     expect(describeUploadError({ response: { status: 400, data: '{"message":"Bad file"}' } })).toBe("Bad file");
     expect(describeUploadError({ response: { status: 500, data: {} } })).toBeUndefined();

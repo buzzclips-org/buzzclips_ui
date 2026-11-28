@@ -994,7 +994,7 @@ describe("Video Requests Utility", () => {
       global.fetch = failing(429, '{"message":"Too many requests"}', { "Retry-After": "31" });
       const err = await requestPresignedUpload("a.mp4", "video/mp4", "tok").catch((e) => e);
       expect(err).toMatchObject({ status: 429, retryAfterSeconds: 31 });
-      expect(describeUploadError(err)).toBe("Too many uploads, try again in 31s");
+      expect(describeUploadError(err)).toBe("Too many uploads, try again in 31 seconds.");
     });
   });
 

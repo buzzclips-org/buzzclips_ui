@@ -60,8 +60,8 @@ describe("UploadPage", () => {
   it("blocks files over 2 GB before uploading", () => {
     const { container } = render(<UploadPage />);
     pick(container, video(MAX_UPLOAD_BYTES + 1));
-    expect(toast.error).toHaveBeenCalledWith("Max 2 GB");
-    expect(screen.getByRole("alert")).toHaveTextContent("Max 2 GB");
+    expect(toast.error).toHaveBeenCalledWith("Max file size is 2 GB");
+    expect(screen.getByRole("alert")).toHaveTextContent("Max file size is 2 GB");
     expect(screen.queryByText("clip.mp4")).not.toBeInTheDocument();
     expect(mockedUpload).not.toHaveBeenCalled();
   });
@@ -80,7 +80,7 @@ describe("UploadPage", () => {
     mockedUpload.mockRejectedValue(new UploadRequestError({ status: 429, message: "raw", retryAfterSeconds: 42 }));
     const { container } = render(<UploadPage />);
     await submit(container);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Too many uploads, try again in 42s");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too many uploads, try again in 42 seconds.");
   });
 
   it("falls back to the generic message for unknown errors", async () => {

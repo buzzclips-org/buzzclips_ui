@@ -107,17 +107,17 @@ describe("upload limits and server errors", () => {
   });
 
   it("blocks files over 2 GB before requesting a presigned URL", async () => {
-    await expect(uploadVideoDirect(bigFile(), meta, "tok", jest.fn())).rejects.toThrow("Max 2 GB");
+    await expect(uploadVideoDirect(bigFile(), meta, "tok", jest.fn())).rejects.toThrow("Max file size is 2 GB");
     expect(req.requestPresignedUpload).not.toHaveBeenCalled();
     expect(mockedAxios.put).not.toHaveBeenCalled();
   });
 
   it("never falls back to legacy for an oversized file", async () => {
     await expect(uploadVideo({ file: bigFile(), meta, token: "t", userId: "u", onProgress: jest.fn() })).rejects.toThrow(
-      "Max 2 GB"
+      "Max file size is 2 GB"
     );
     expect(mockedAxios.post).not.toHaveBeenCalled();
-    await expect(uploadVideoLegacy(bigFile(), meta, "t", "u", jest.fn())).rejects.toThrow("Max 2 GB");
+    await expect(uploadVideoLegacy(bigFile(), meta, "t", "u", jest.fn())).rejects.toThrow("Max file size is 2 GB");
   });
 
   it("surfaces the complete-presigned server message without falling back", async () => {
@@ -138,7 +138,7 @@ describe("upload limits and server errors", () => {
       new UploadRequestError({ status: 429, message: "raw", retryAfterSeconds: 23 })
     );
     const err = await uploadVideo({ file, meta, token: "t", userId: "u", onProgress: jest.fn() }).catch((e) => e);
-    expect(describeUploadError(err)).toBe("Too many uploads, try again in 23s");
+    expect(describeUploadError(err)).toBe("Too many uploads, try again in 23 seconds.");
     expect(mockedAxios.put).not.toHaveBeenCalled();
     expect(mockedAxios.post).not.toHaveBeenCalled();
   });

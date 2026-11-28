@@ -8,7 +8,7 @@
 /** Hard upload limit enforced by the backend: 2 GiB. */
 export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
 export const MAX_UPLOAD_SIZE_LABEL = "2 GB";
-export const MAX_UPLOAD_SIZE_MESSAGE = `Max ${MAX_UPLOAD_SIZE_LABEL}`;
+export const MAX_UPLOAD_SIZE_MESSAGE = `Max file size is ${MAX_UPLOAD_SIZE_LABEL}`;
 
 /** Seconds to suggest when a 429 arrives without a usable Retry-After header (limit is per minute). */
 const DEFAULT_RETRY_AFTER_SECONDS = 60;
@@ -81,7 +81,8 @@ export async function uploadErrorFromResponse(res: Response, label: string): Pro
 }
 
 export function rateLimitMessage(retryAfterSeconds?: number): string {
-  return `Too many uploads, try again in ${retryAfterSeconds ?? DEFAULT_RETRY_AFTER_SECONDS}s`;
+  const seconds = retryAfterSeconds ?? DEFAULT_RETRY_AFTER_SECONDS;
+  return `Too many uploads, try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
 }
 
 interface AxiosLikeError {
