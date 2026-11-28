@@ -50,15 +50,19 @@ import {
   TranscodeProgress,
 } from "@/types/video";
 import {
-  MAX_UPLOAD_SIZE_MB,
+  ACCEPTED_VIDEO_TYPES,
   VIDEO_CATEGORIES,
   isNetworkError,
   subscribeTranscodeProgress,
   uploadVideo,
 } from "@/utility/videoUpload";
+import {
+  MAX_UPLOAD_SIZE_LABEL,
+  MAX_UPLOAD_SIZE_MESSAGE,
+  describeUploadError,
+  isFileTooLarge,
+} from "@/utility/uploadErrors";
 import { clearPendingExport, loadPendingExport } from "@/components/editor/engine/storage";
-
-const MAX_FILE_SIZE_MB = MAX_UPLOAD_SIZE_MB; // 1GB direct S3 upload
 
 const CATEGORIES: VideoCategory[] = VIDEO_CATEGORIES;
 
@@ -96,6 +100,7 @@ export default function UploadPage() {
   const [createdVideoId, setCreatedVideoId] = useState<number | null>(null);
   const [uploadProcessId, setUploadProcessId] = useState<string | null>(null);
   const [transcodeProgress, setTranscodeProgress] = useState<TranscodeProgress | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   // Follow server-side transcoding (SSE with REST polling fallback).
   useEffect(() => {
@@ -146,14 +151,13 @@ export default function UploadPage() {
       return;
     }
 
-    const fileSizeMB = file.size / (1024 * 1024);
-    if (fileSizeMB > MAX_FILE_SIZE_MB) {
-      toast.error(
-        `File size (${fileSizeMB.toFixed(1)}MB) exceeds the maximum limit of ${MAX_FILE_SIZE_MB}MB.`
-      );
+    if (isFileTooLarge(file)) {
+      setUploadError(MAX_UPLOAD_SIZE_MESSAGE);
+      toast.error(MAX_UPLOAD_SIZE_MESSAGE);
       return;
     }
 
+    setUploadError(null);
     setValue("file", file, { shouldValidate: true });
 
     // Auto-fill title from filename if title is currently empty
@@ -190,6 +194,7 @@ export default function UploadPage() {
   const handleRemoveFile = (e: React.MouseEvent) => {
     e.stopPropagation();
     setValue("file", null as unknown as File, { shouldValidate: true });
+    setUploadError(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -224,8 +229,15 @@ export default function UploadPage() {
       return;
     }
 
+    if (isFileTooLarge(values.file)) {
+      setUploadError(MAX_UPLOAD_SIZE_MESSAGE);
+      toast.error(MAX_UPLOAD_SIZE_MESSAGE);
+      return;
+    }
+
     setUploadProgress(0);
     setTranscodeProgress(null);
+    setUploadError(null);
 
     try {
       const result = await uploadVideo({
@@ -264,7 +276,9 @@ export default function UploadPage() {
       }
     } catch (error) {
       console.error(error);
-      toast.error(MESSAGES.FILE_UPLOAD_FAILED);
+      const message = describeUploadError(error) ?? MESSAGES.FILE_UPLOAD_FAILED;
+      setUploadError(message);
+      toast.error(message);
     } finally {
       setTimeout(() => setUploadProgress(0), 1000);
     }
@@ -416,7 +430,7 @@ export default function UploadPage() {
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="video/*"
+                        accept={ACCEPTED_VIDEO_TYPES}
                         className="hidden"
                         onChange={(e) =>
                           handleFileSelection(e.target.files?.[0] || null)
@@ -443,14 +457,14 @@ export default function UploadPage() {
                             Click to upload or drag and drop
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
-                            MP4, WebM, MOV, or MKV up to {MAX_FILE_SIZE_MB}MB
+                            MP4, MOV, WebM, MKV, AVI or MPEG up to {MAX_UPLOAD_SIZE_LABEL}
                           </p>
                           <div className="flex items-center justify-center gap-2 mt-4">
                             <Badge
                               variant="outline"
                               className="text-[11px] font-medium bg-background/50"
                             >
-                              Up to {MAX_FILE_SIZE_MB}MB
+                              Up to {MAX_UPLOAD_SIZE_LABEL}
                             </Badge>
                             <Badge
                               variant="outline"
@@ -669,6 +683,12 @@ export default function UploadPage() {
                   />
                 </div>
               </div>
+            )}
+
+            {uploadError && (
+              <p role="alert" className="text-sm font-medium text-destructive">
+                {uploadError}
+              </p>
             )}
 
             {/* Submit Button */}

@@ -8,12 +8,12 @@ import { useAuth } from "@/store/auth-context";
 import type { TranscodeProgress, VideoVisibility } from "@/types/video";
 import { formatBytes } from "@/lib/editor/timeline";
 import {
-  MAX_UPLOAD_SIZE_MB,
   VIDEO_CATEGORIES,
   isCancelError,
   subscribeTranscodeProgress,
   uploadVideo,
 } from "@/utility/videoUpload";
+import { MAX_UPLOAD_SIZE_MESSAGE, describeUploadError, isFileTooLarge } from "@/utility/uploadErrors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -127,8 +127,7 @@ export function PublishDialog({ open, onOpenChange, video, defaultTitle, beforeA
     return () => window.removeEventListener("beforeunload", handler);
   }, [phase.kind]);
 
-  const sizeMb = video ? video.blob.size / (1024 * 1024) : 0;
-  const tooLarge = sizeMb > MAX_UPLOAD_SIZE_MB;
+  const tooLarge = video ? isFileTooLarge(video.blob) : false;
   const titleError = !draft.videoTitle.trim() ? "Title is required" : draft.videoTitle.length > 100 ? "Max 100 characters" : "";
   const descError = draft.description.length > 2000 ? "Max 2000 characters" : "";
   const canSubmit = Boolean(video) && !titleError && !descError && !tooLarge;
@@ -168,7 +167,9 @@ export function PublishDialog({ open, onOpenChange, video, defaultTitle, beforeA
         console.error("Publish failed", err);
         setPhase({
           kind: "error",
-          message: "The upload didn't go through. Check your connection and try again. Your edit and exported video are safe.",
+          message:
+            describeUploadError(err) ??
+            "The upload didn't go through. Check your connection and try again. Your edit and exported video are safe.",
         });
       }
     } finally {
@@ -218,7 +219,7 @@ export function PublishDialog({ open, onOpenChange, video, defaultTitle, beforeA
                 <p className="truncate font-medium">{video.fileName}</p>
                 <p className={tooLarge ? "text-red-500" : "text-muted-foreground"}>
                   {formatBytes(video.blob.size)}
-                  {tooLarge && ` · over the ${MAX_UPLOAD_SIZE_MB} MB limit. Export at a lower resolution.`}
+                  {tooLarge && ` · ${MAX_UPLOAD_SIZE_MESSAGE}. Export at a lower resolution.`}
                 </p>
               </div>
             </div>

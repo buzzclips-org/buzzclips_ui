@@ -971,6 +971,33 @@ describe("Video Requests Utility", () => {
     });
   });
 
+  describe("Presigned Upload error handling", () => {
+    const failing = (status: number, body: string, headers: Record<string, string> = {}) =>
+      jest.fn().mockResolvedValue({
+        ok: false,
+        status,
+        text: async () => body,
+        headers: { get: (k: string) => headers[k] ?? null },
+      });
+
+    it("throws the server's message when complete-presigned fails", async () => {
+      const { completePresignedUpload } = await import("@/utility/requests");
+      global.fetch = failing(403, '{"message":"Key is not under your upload folder"}');
+      await expect(
+        completePresignedUpload({ s3Key: "uploads/u1/a.mp4", videoTitle: "t" }, "tok")
+      ).rejects.toMatchObject({ status: 403, serverMessage: "Key is not under your upload folder" });
+    });
+
+    it("reads Retry-After on a 429 from the presign request", async () => {
+      const { requestPresignedUpload } = await import("@/utility/requests");
+      const { describeUploadError } = await import("@/utility/uploadErrors");
+      global.fetch = failing(429, '{"message":"Too many requests"}', { "Retry-After": "31" });
+      const err = await requestPresignedUpload("a.mp4", "video/mp4", "tok").catch((e) => e);
+      expect(err).toMatchObject({ status: 429, retryAfterSeconds: 31 });
+      expect(describeUploadError(err)).toBe("Too many uploads, try again in 31s");
+    });
+  });
+
   describe("Google Login & Account Security Requests", () => {
     it("handles googleLogin successfully and establishes session", async () => {
       global.fetch = jest.fn().mockImplementation((url) => {

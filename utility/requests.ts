@@ -19,6 +19,7 @@ import {
   TranscodeProgress,
 } from "@/types/video";
 import { sanitizeMediaUrls } from "@/utility/s3";
+import { uploadErrorFromResponse } from "@/utility/uploadErrors";
 
 async function parseJson<T = any>(res: Response): Promise<T> {
   const json = await res.json();
@@ -987,8 +988,7 @@ export const requestPresignedUpload = async (
     body: JSON.stringify({ fileName, contentType }),
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Presigned upload request failed: ${res.status} - ${text}`);
+    throw await uploadErrorFromResponse(res, "Presigned upload request failed");
   }
   return parseJson(res);
 };
@@ -1006,8 +1006,7 @@ export const completePresignedUpload = async (
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Complete presigned upload failed: ${res.status} - ${text}`);
+    throw await uploadErrorFromResponse(res, "Complete presigned upload failed");
   }
   return parseJson(res);
 };

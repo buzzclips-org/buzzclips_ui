@@ -10,6 +10,8 @@ import {
   VIDEO_CATEGORIES,
 } from "@/utility/videoUpload";
 import * as requests from "@/utility/requests";
+import { ACCEPTED_VIDEO_TYPES, MAX_UPLOAD_SIZE_MB } from "@/utility/videoUpload";
+import { MAX_UPLOAD_BYTES, UploadRequestError, describeUploadError } from "@/utility/uploadErrors";
 
 jest.mock("axios", () => {
   const fn = { put: jest.fn(), post: jest.fn(), isCancel: jest.fn((e) => e?.__CANCEL__ === true) };
@@ -87,6 +89,83 @@ describe("uploadVideoDirect", () => {
     mockedAxios.put.mockRejectedValue(new Error("boom"));
     await expect(uploadVideoDirect(file, meta, "tok", jest.fn())).rejects.toThrow();
     expect(req.abortPresignedUpload).not.toHaveBeenCalled();
+  });
+});
+
+describe("upload limits and server errors", () => {
+  const bigFile = () => {
+    const f = new File(["x"], "huge.mp4", { type: "video/mp4" });
+    Object.defineProperty(f, "size", { value: MAX_UPLOAD_BYTES + 1 });
+    return f;
+  };
+
+  it("exposes the 2 GB limit and accepted types", () => {
+    expect(MAX_UPLOAD_SIZE_MB).toBe(2048);
+    expect(ACCEPTED_VIDEO_TYPES).toBe(
+      "video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,video/mpeg"
+    );
+  });
+
+  it("blocks files over 2 GB before requesting a presigned URL", async () => {
+    await expect(uploadVideoDirect(bigFile(), meta, "tok", jest.fn())).rejects.toThrow("Max 2 GB");
+    expect(req.requestPresignedUpload).not.toHaveBeenCalled();
+    expect(mockedAxios.put).not.toHaveBeenCalled();
+  });
+
+  it("never falls back to legacy for an oversized file", async () => {
+    await expect(uploadVideo({ file: bigFile(), meta, token: "t", userId: "u", onProgress: jest.fn() })).rejects.toThrow(
+      "Max 2 GB"
+    );
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    await expect(uploadVideoLegacy(bigFile(), meta, "t", "u", jest.fn())).rejects.toThrow("Max 2 GB");
+  });
+
+  it("surfaces the complete-presigned server message without falling back", async () => {
+    mockedAxios.put.mockResolvedValue(undefined);
+    req.completePresignedUpload.mockRejectedValue(
+      new UploadRequestError({ status: 400, message: "raw", serverMessage: "File exceeds 2 GB and was deleted" })
+    );
+    const onFallback = jest.fn();
+    const err = await uploadVideo({ file, meta, token: "t", userId: "u", onProgress: jest.fn(), onFallback }).catch((e) => e);
+    expect(describeUploadError(err)).toBe("File exceeds 2 GB and was deleted");
+    expect(onFallback).not.toHaveBeenCalled();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(req.abortPresignedUpload).toHaveBeenCalledWith("p1", "t");
+  });
+
+  it("shows the rate-limit message on 429 and does not retry via legacy", async () => {
+    req.requestPresignedUpload.mockRejectedValue(
+      new UploadRequestError({ status: 429, message: "raw", retryAfterSeconds: 23 })
+    );
+    const err = await uploadVideo({ file, meta, token: "t", userId: "u", onProgress: jest.fn() }).catch((e) => e);
+    expect(describeUploadError(err)).toBe("Too many uploads, try again in 23s");
+    expect(mockedAxios.put).not.toHaveBeenCalled();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  it("only completes keys from its own presign and refuses anonymous ones", async () => {
+    mockedAxios.put.mockResolvedValue(undefined);
+    req.requestPresignedUpload.mockResolvedValue({ uploadUrl: "u", s3Key: "uploads/anonymous/x.mp4", processId: "p9" });
+    const err = await uploadVideoDirect(file, meta, "t", jest.fn()).catch((e) => e);
+    expect(err).toBeInstanceOf(UploadRequestError);
+    expect(err.status).toBe(403);
+    expect(describeUploadError(err)).toMatch(/not authorized/i);
+    expect(mockedAxios.put).not.toHaveBeenCalled();
+    expect(req.completePresignedUpload).not.toHaveBeenCalled();
+    expect(req.abortPresignedUpload).toHaveBeenCalledWith("p9", "t");
+
+    req.requestPresignedUpload.mockResolvedValue({ uploadUrl: "u", s3Key: "" });
+    await expect(uploadVideoDirect(file, meta, "t", jest.fn())).rejects.toBeInstanceOf(UploadRequestError);
+  });
+
+  it("completes with exactly the key the presign returned", async () => {
+    mockedAxios.put.mockResolvedValue(undefined);
+    req.requestPresignedUpload.mockResolvedValue({ uploadUrl: "u", s3Key: "uploads/uid-1/abc.mp4", processId: "p" });
+    await uploadVideoDirect(file, meta, "t", jest.fn());
+    expect(req.completePresignedUpload).toHaveBeenCalledWith(
+      expect.objectContaining({ s3Key: "uploads/uid-1/abc.mp4" }),
+      "t"
+    );
   });
 });
 

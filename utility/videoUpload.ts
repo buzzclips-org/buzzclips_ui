@@ -14,8 +14,35 @@ import {
   completePresignedUpload,
   requestPresignedUpload,
 } from "@/utility/requests";
+import {
+  MAX_UPLOAD_BYTES,
+  UploadRequestError,
+  assertUploadSize,
+  isNonRetryableUploadError,
+} from "@/utility/uploadErrors";
 
-export const MAX_UPLOAD_SIZE_MB = 1000;
+export const MAX_UPLOAD_SIZE_MB = MAX_UPLOAD_BYTES / (1024 * 1024);
+
+/** Video types the backend accepts; used for the file input's `accept` attribute. */
+export const ACCEPTED_VIDEO_TYPES = [
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+  "video/x-matroska",
+  "video/x-msvideo",
+  "video/mpeg",
+].join(",");
+
+/** Only keys returned by our own presign call, under the user's own prefix, may be completed. */
+function assertOwnUploadKey(s3Key: unknown): asserts s3Key is string {
+  if (typeof s3Key !== "string" || !s3Key.trim() || s3Key.startsWith("uploads/anonymous/")) {
+    throw new UploadRequestError({
+      status: 403,
+      message: `Refusing to complete upload for key: ${String(s3Key)}`,
+      serverMessage: "Upload not authorized. Please sign in again and retry.",
+    });
+  }
+}
 
 export const VIDEO_CATEGORIES: VideoCategory[] = [
   "OTHER",
@@ -51,7 +78,11 @@ export function parseTags(tags?: string): string[] {
 const percentOf = (loaded: number, total?: number, fallback = 1) =>
   Math.round((loaded * 100) / (total || fallback || 1));
 
-/** Direct S3 presigned upload. Aborts the server-side process if the PUT/complete fails. */
+/**
+ * Direct S3 presigned upload. Rejects files over 2 GB before asking for a URL, and only
+ * completes the key returned by this call's own presign request. Aborts the server-side
+ * process if the PUT/complete fails.
+ */
 export async function uploadVideoDirect(
   file: File,
   meta: VideoMetadataInput,
@@ -59,9 +90,11 @@ export async function uploadVideoDirect(
   onProgress: (percent: number) => void,
   signal?: AbortSignal
 ): Promise<UploadResult> {
+  assertUploadSize(file);
   const contentType = file.type || "video/mp4";
   const { uploadUrl, s3Key, processId } = await requestPresignedUpload(file.name, contentType, token);
   try {
+    assertOwnUploadKey(s3Key);
     await axios.put(uploadUrl, file, {
       headers: { "Content-Type": contentType },
       signal,
@@ -95,6 +128,7 @@ export async function uploadVideoLegacy(
   onProgress: (percent: number) => void,
   signal?: AbortSignal
 ): Promise<UploadResult> {
+  assertUploadSize(file);
   const formData = new FormData();
   formData.append("videoTitle", meta.videoTitle);
   formData.append("file", file);
@@ -121,6 +155,7 @@ export function isCancelError(err: unknown): boolean {
 /**
  * Uploads with the direct path first, then the legacy path.
  * `onFallback` lets callers tell the user that the slower path is being used.
+ * Size-limit, auth, not-found and rate-limit (4xx) errors are final and never fall back.
  */
 export async function uploadVideo(opts: {
   file: File;
@@ -135,7 +170,7 @@ export async function uploadVideo(opts: {
   try {
     return await uploadVideoDirect(file, meta, token, onProgress, signal);
   } catch (err) {
-    if (isCancelError(err) || signal?.aborted) throw err;
+    if (isCancelError(err) || signal?.aborted || isNonRetryableUploadError(err)) throw err;
     onFallback?.(err);
     onProgress(0);
     return uploadVideoLegacy(file, meta, token, userId, onProgress, signal);
