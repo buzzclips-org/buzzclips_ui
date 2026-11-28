@@ -22,7 +22,6 @@ import {
   RotateCw,
   Settings,
   Check,
-  Radio,
   Sliders,
   SkipBack,
   SkipForward,
@@ -733,7 +732,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
         onMouseMove={handleActivity}
         onMouseEnter={handleActivity}
         onMouseLeave={() => isPlaying && setShowControls(false)}
-        className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden select-none group shadow-2xl ring-1 ring-border/40 focus:outline-none"
+        className="@container relative w-full aspect-video bg-black rounded-2xl overflow-hidden select-none group shadow-2xl ring-1 ring-border/40 focus:outline-none"
         tabIndex={0}
       >
         {/* Native Video Element */}
@@ -783,43 +782,25 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
 
         {/* Buffering & Stream Loading Overlay */}
         {isBuffering && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20 transition-opacity duration-300">
-            <div className="flex flex-col items-center gap-3 px-6 py-4 rounded-2xl bg-black/80 backdrop-blur-md border border-white/10 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-              <div className="relative w-12 h-12 flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full border-2 border-primary/30 animate-ping opacity-40" />
-                <div className="absolute inset-0 rounded-full border-2 border-primary/10 animate-pulse" />
-                <Loader2 className="w-9 h-9 text-primary animate-spin" />
-              </div>
-              <div className="flex flex-col items-center text-center select-none gap-0.5">
-                <span className="text-xs font-semibold text-white tracking-wide flex items-center gap-1.5">
-                  {isLive ? (
-                    <>
-                      <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                      Connecting to Live Broadcast...
-                    </>
-                  ) : currentTime > 0 ? (
-                    "Buffering..."
-                  ) : (
-                    "Loading video..."
-                  )}
-                </span>
-                <span className="text-[11px] text-zinc-400 flex items-center gap-1.5 font-medium">
-                  {isLive ? (
-                    "Syncing real-time feed"
-                  ) : currentTime > 0 ? (
-                    "Optimizing playback buffer"
-                  ) : (
-                    "Preparing high-definition stream"
-                  )}
-                  <span className="inline-flex gap-0.5 ml-0.5">
-                    <span className="w-1 h-1 rounded-full bg-primary/70 animate-bounce [animation-delay:0ms]" />
-                    <span className="w-1 h-1 rounded-full bg-primary/70 animate-bounce [animation-delay:150ms]" />
-                    <span className="w-1 h-1 rounded-full bg-primary/70 animate-bounce [animation-delay:300ms]" />
-                  </span>
-                </span>
-              </div>
-            </div>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none z-20">
+            <Loader2 className="w-10 h-10 text-white/90 animate-spin drop-shadow-lg" />
+            <span className="text-xs font-medium text-white/80 drop-shadow flex items-center gap-1.5">
+              {isLive && <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />}
+              {isLive ? "Connecting to live broadcast" : currentTime > 0 ? "Buffering" : "Loading video"}
+            </span>
           </div>
+        )}
+
+        {/* Big play button while paused */}
+        {!isPlaying && !isBuffering && !centerPulse && (
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label="Play"
+            className="absolute inset-0 m-auto w-16 h-16 @md:w-20 @md:h-20 rounded-full bg-black/55 hover:bg-red-600 backdrop-blur-sm text-white flex items-center justify-center z-20 transition-colors shadow-2xl cursor-pointer"
+          >
+            <Play className="w-7 h-7 @md:w-9 @md:h-9 fill-current ml-1" />
+          </button>
         )}
 
         {/* Center Ripple Icons for Tap / Playback Feedback */}
@@ -867,45 +848,30 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
           )}
         >
           {/* Top Left: Channel Quick Info */}
-          <div className="flex items-center gap-2 pointer-events-auto">
-            {channelNumber && (
-              <span className="font-mono bg-red-600/90 text-white px-2 py-0.5 rounded-lg text-xs font-black shadow-md">
-                CH {channelNumber}
-              </span>
-            )}
-            {channelName && (
-              <span className="text-xs sm:text-sm font-bold text-white drop-shadow-md flex items-center gap-1.5 bg-black/40 backdrop-blur-md px-2.5 py-0.5 rounded-lg border border-white/10">
-                <span>{countryFlag}</span>
-                <span>{channelName}</span>
+          <div className="flex items-center pointer-events-auto min-w-0">
+            {(channelName || channelNumber) && (
+              <span className="inline-flex items-center gap-2 text-xs @md:text-sm font-semibold text-white bg-black/45 backdrop-blur-md pl-1 pr-3 py-1 rounded-full border border-white/10 min-w-0">
+                {channelNumber && (
+                  <span className="font-mono bg-red-600 text-white px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0">
+                    {channelNumber}
+                  </span>
+                )}
+                {countryFlag && <span className="shrink-0">{countryFlag}</span>}
+                {channelName && <span className="truncate">{channelName}</span>}
               </span>
             )}
           </div>
 
-          {/* Top Right: Status Badge & Reload Stream button */}
+          {/* Top Right: Reload Stream */}
           <div className="flex items-center gap-2 pointer-events-auto">
-            {isLive && (
-              <button
-                onClick={jumpToLive}
-                className={clsx(
-                  "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider transition-all cursor-pointer backdrop-blur-md border",
-                  isAtLiveEdge
-                    ? "bg-red-600/90 text-white border-red-500/30 shadow-lg shadow-red-600/20"
-                    : "bg-zinc-800/90 hover:bg-zinc-700 text-white border-white/20"
-                )}
-                title={isAtLiveEdge ? "Watching Live" : "Behind Live — Click to Go Live (L)"}
-              >
-                <Radio className={clsx("w-3.5 h-3.5", isAtLiveEdge && "animate-pulse")} />
-                <span>{isAtLiveEdge ? "LIVE" : `-${formatTime(Math.round(behindSeconds))}`}</span>
-              </button>
-            )}
-
             {isLive && (
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={reloadStream}
-                className="h-7 w-7 text-white/90 hover:text-white bg-black/40 hover:bg-black/60 rounded-full border border-white/10 backdrop-blur-md cursor-pointer"
+                className="h-8 w-8 text-white/90 hover:text-white bg-black/45 hover:bg-black/65 rounded-full border border-white/10 backdrop-blur-md cursor-pointer"
                 title="Reload Live Stream (r)"
+                aria-label="Reload stream"
               >
                 <RefreshCw className={clsx("w-3.5 h-3.5", isReloading && "animate-spin")} />
               </Button>
@@ -927,7 +893,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
         {/* Bottom Floating Control Bar */}
         <div
           className={clsx(
-            "absolute bottom-0 left-0 right-0 p-3 sm:p-4 bg-gradient-to-t from-black/95 via-black/70 to-transparent z-30 transition-all duration-300 space-y-2",
+            "absolute bottom-0 left-0 right-0 px-3 pb-2 pt-10 @md:px-4 @md:pb-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent z-30 transition-all duration-300 space-y-1.5",
             showControls ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"
           )}
         >
@@ -941,7 +907,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
             }}
             className="relative w-full py-2 -my-2 cursor-pointer group/scrub"
           >
-            <div className="relative w-full h-1.5 group-hover/scrub:h-2.5 bg-white/25 rounded-full transition-all duration-150 overflow-hidden">
+            <div className="relative w-full h-1 group-hover/scrub:h-1.5 bg-white/25 rounded-full transition-all duration-150 overflow-hidden">
               {/* Buffer Bar */}
               <div
                 style={{ width: `${bufferedPercent}%` }}
@@ -990,7 +956,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
                   variant="ghost"
                   size="icon"
                   onClick={onPrevChannel}
-                  className="h-8 w-8 text-white/90 hover:text-white hover:bg-white/15 rounded-full transition-transform active:scale-90 shrink-0 cursor-pointer"
+                  className="hidden @sm:inline-flex h-8 w-8 text-white/90 hover:text-white hover:bg-white/15 rounded-full transition-transform active:scale-90 shrink-0 cursor-pointer"
                   title="Previous Channel ([)"
                 >
                   <SkipBack className="w-4 h-4" />
@@ -1018,7 +984,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
                   variant="ghost"
                   size="icon"
                   onClick={onNextChannel}
-                  className="h-8 w-8 text-white/90 hover:text-white hover:bg-white/15 rounded-full transition-transform active:scale-90 shrink-0 cursor-pointer"
+                  className="hidden @sm:inline-flex h-8 w-8 text-white/90 hover:text-white hover:bg-white/15 rounded-full transition-transform active:scale-90 shrink-0 cursor-pointer"
                   title="Next Channel (])"
                 >
                   <SkipForward className="w-4 h-4" />
@@ -1030,7 +996,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
                 variant="ghost"
                 size="icon"
                 onClick={() => seekRelative(-10)}
-                className="h-8 w-8 text-white/90 hover:text-white hover:bg-white/15 rounded-full inline-flex shrink-0 cursor-pointer"
+                className="hidden @md:inline-flex h-8 w-8 text-white/90 hover:text-white hover:bg-white/15 rounded-full shrink-0 cursor-pointer"
                 title="Rewind 10s (j / left arrow)"
               >
                 <RotateCcw className="w-4 h-4" />
@@ -1042,7 +1008,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
                 size="icon"
                 onClick={() => seekRelative(10)}
                 disabled={isLive && isAtLiveEdge}
-                className="h-8 w-8 text-white/90 hover:text-white hover:bg-white/15 rounded-full inline-flex shrink-0 cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+                className="hidden @md:inline-flex h-8 w-8 text-white/90 hover:text-white hover:bg-white/15 rounded-full shrink-0 cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
                 title="Forward 10s (right arrow)"
               >
                 <RotateCw className="w-4 h-4" />
@@ -1077,7 +1043,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
                       isMuted ? 0 : Math.round(volume * 100)
                     }%, rgba(255,255,255,0.25) ${isMuted ? 0 : Math.round(volume * 100)}%)`,
                   }}
-                  className="hidden sm:inline-block w-14 sm:w-20 hover:w-24 transition-all duration-200 h-1.5 rounded-full accent-red-500 cursor-pointer shadow-xs focus:outline-none"
+                  className="hidden @md:inline-block w-0 opacity-0 group-hover/vol:w-20 group-hover/vol:opacity-100 focus:w-20 focus:opacity-100 transition-all duration-200 h-1 rounded-full accent-red-500 cursor-pointer focus:outline-none"
                   title={`Volume: ${isMuted ? 0 : Math.round(volume * 100)}% (Up/Down arrow)`}
                   aria-label="Volume slider"
                 />
@@ -1104,7 +1070,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
                     />
                     <span>{isAtLiveEdge ? "LIVE" : `-${formatTime(Math.round(behindSeconds))}`}</span>
                     {!isAtLiveEdge && (
-                      <span className="text-[10px] text-red-400 font-bold uppercase hidden sm:inline">
+                      <span className="text-[10px] text-red-400 font-bold uppercase hidden @xl:inline">
                         • GO LIVE
                       </span>
                     )}
@@ -1165,7 +1131,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
                       title="Quality"
                     >
                       <Sliders className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">
+                      <span className="hidden @lg:inline">
                         {currentQuality === -1 ? "Auto" : `${qualityLevels[currentQuality]?.height}p`}
                       </span>
                     </Button>
@@ -1209,7 +1175,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
                       title="Playback Speed"
                     >
                       <Settings className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">{playbackRate}x</span>
+                      <span className="hidden @lg:inline">{playbackRate}x</span>
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
@@ -1240,7 +1206,7 @@ export const VideoPlayer = forwardRef<any, VideoPlayerProps>(
                 variant="ghost"
                 size="icon"
                 onClick={togglePip}
-                className="h-8 w-8 text-white/80 hover:text-white hover:bg-white/10 rounded-full hidden sm:inline-flex shrink-0 cursor-pointer"
+                className="h-8 w-8 text-white/80 hover:text-white hover:bg-white/10 rounded-full hidden @md:inline-flex shrink-0 cursor-pointer"
                 title="Picture in Picture (p)"
               >
                 <PictureInPicture2 className="w-4 h-4" />

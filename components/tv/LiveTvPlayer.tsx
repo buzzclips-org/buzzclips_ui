@@ -19,7 +19,6 @@ const VideoPlayer = dynamic(
   }
 );
 import { LiveChannel } from "@/constants/liveChannels";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Share2, Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
@@ -100,8 +99,8 @@ export function LiveTvPlayer({
                 {channel.name}
               </h1>
               {channel.hindiName && (
-                <span className="text-xs sm:text-sm font-semibold text-primary font-mono shrink-0">
-                  ({channel.hindiName})
+                <span className="text-xs sm:text-sm text-muted-foreground shrink-0">
+                  {channel.hindiName}
                 </span>
               )}
             </div>
@@ -157,30 +156,21 @@ export function LiveTvPlayer({
           </div>
         </div>
 
-        {/* Row 2: Badges row in a clean horizontal strip */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-500/10 text-red-500 border border-red-500/20 shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping inline-block" />
-            Live DVR
+        {/* Row 2: one quiet details line */}
+        <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1 font-semibold text-red-500">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+            Live
           </span>
-          <Badge
-            variant="outline"
-            className="text-[10px] sm:text-[11px] font-medium uppercase tracking-wide bg-primary/10 text-primary border-primary/20 shrink-0"
-          >
-            {channel.category}
-          </Badge>
-          <Badge variant="secondary" className="text-[10px] sm:text-[11px] shrink-0">
-            {channel.countryFlag} {channel.country}
-          </Badge>
-          <Badge variant="secondary" className="text-[10px] sm:text-[11px] shrink-0 hidden sm:inline-flex">
-            {channel.broadcaster}
-          </Badge>
-          <span className="text-[11px] text-muted-foreground font-mono hidden sm:inline">
-            CH {channel.channelNumber}
+          <span aria-hidden>·</span>
+          <span className="font-medium text-foreground/80">
+            {channel.category.charAt(0) + channel.category.slice(1).toLowerCase()}
           </span>
-          <span className="text-[11px] text-muted-foreground ml-auto hidden md:inline">
-            {channel.language.join(", ")}
-          </span>
+          <span aria-hidden>·</span>
+          <span>{channel.broadcaster}</span>
+          <span aria-hidden className="hidden sm:inline">·</span>
+          <span className="hidden sm:inline">{channel.language.join(", ")}</span>
+          <span className="ml-auto font-mono text-[11px] hidden sm:inline">CH {channel.channelNumber}</span>
         </div>
 
         {/* Row 3: Description with View More / Show Less */}

@@ -6,8 +6,8 @@ import { LiveChannel, ALL_LIVE_CHANNELS } from "@/constants/liveChannels";
 import { LiveTvPlayer } from "./LiveTvPlayer";
 import { ChannelGuide } from "./ChannelGuide";
 import { Card, CardContent } from "@/components/ui/card";
-import { Radio, ShieldCheck, Zap, Sparkles, Tv, Globe } from "lucide-react";
-import clsx from "clsx";
+import { Radio, ShieldCheck, Zap, Sparkles, Globe } from "lucide-react";
+import { ChipScroller, Chip } from "./ChipScroller";
 
 interface LiveTvClientProps {
   initialChannelId?: string;
@@ -97,65 +97,23 @@ export function LiveTvClient({ initialChannelId }: LiveTvClientProps) {
             onNextChannel={handleNextChannel}
           />
 
-          {/* Mobile Quick-Dial Carousel (Visible only on mobile/tablet) */}
-          <div className="block lg:hidden space-y-2 pt-1">
-            <div className="flex items-center justify-between text-xs font-semibold px-0.5">
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <Tv className="w-3.5 h-3.5 text-primary" />
-                Quick Dial Channels
-              </span>
-              <span className="text-[10px] text-muted-foreground font-mono">
-                Swipe ➔
-              </span>
-            </div>
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none -mx-1 px-1">
-              {ALL_LIVE_CHANNELS.map((ch) => {
-                const isCur = activeChannel.id === ch.id;
-                return (
-                  <button
-                    key={ch.id}
-                    onClick={() => handleSelectChannel(ch)}
-                    className={clsx(
-                      "flex items-center gap-2 px-3 py-2 rounded-xl border shrink-0 text-left transition-all active:scale-95 cursor-pointer",
-                      isCur
-                        ? "bg-primary text-primary-foreground border-primary shadow-xs font-semibold ring-1 ring-primary/40"
-                        : "bg-card/80 hover:bg-card text-foreground border-border/50"
-                    )}
-                  >
-                    <span
-                      className={clsx(
-                        "w-6 h-6 rounded-md flex items-center justify-center font-mono text-xs font-black shrink-0",
-                        isCur
-                          ? "bg-primary-foreground text-primary"
-                          : "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      {ch.channelNumber}
-                    </span>
-                    <span className="text-sm shrink-0 leading-none">{ch.countryFlag}</span>
-                    <div className="truncate max-w-[110px]">
-                      <p className="text-xs truncate leading-tight font-bold">
-                        {ch.name}
-                      </p>
-                      <p
-                        className={clsx(
-                          "text-[10px] truncate leading-tight",
-                          isCur ? "opacity-80" : "text-muted-foreground"
-                        )}
-                      >
-                        {ch.category}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+          {/* Mobile quick dial (the full guide sits below on small screens) */}
+          <div className="lg:hidden">
+            <ChipScroller ariaLabel="Quick channel switch">
+              {ALL_LIVE_CHANNELS.map((ch) => (
+                <Chip key={ch.id} selected={activeChannel.id === ch.id} onClick={() => handleSelectChannel(ch)}>
+                  <span className="font-mono text-[10px] opacity-70">{ch.channelNumber}</span>
+                  <span aria-hidden>{ch.countryFlag}</span>
+                  <span>{ch.name}</span>
+                </Chip>
+              ))}
+            </ChipScroller>
           </div>
         </div>
 
         {/* Right Column: Interactive Channel Guide (Col 5 on desktop) */}
-        <div className="lg:col-span-5 space-y-4">
-          <Card className="border border-border/50 bg-card/75 backdrop-blur-sm rounded-2xl p-4 sm:p-5 shadow-lg shadow-black/5">
+        <div className="lg:col-span-5">
+          <Card className="lg:sticky lg:top-20 border border-border/50 bg-card/75 backdrop-blur-sm rounded-2xl p-4 shadow-lg shadow-black/5">
             <CardContent className="p-0">
               <ChannelGuide
                 channels={ALL_LIVE_CHANNELS}

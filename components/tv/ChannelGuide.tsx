@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   LiveChannel,
   ChannelCategory,
@@ -9,8 +9,8 @@ import {
 } from "@/constants/liveChannels";
 import { ChannelCard } from "./ChannelCard";
 import { Input } from "@/components/ui/input";
-import { Search, Tv, X, Radio, Globe } from "lucide-react";
-import clsx from "clsx";
+import { Search, Tv, X, Radio } from "lucide-react";
+import { ChipScroller, Chip } from "./ChipScroller";
 import { useLanguage } from "@/store/language-context";
 
 interface ChannelGuideProps {
@@ -88,158 +88,114 @@ export function ChannelGuide({
     return counts;
   }, [channels, selectedRegion]);
 
-  return (
-    <section aria-labelledby="live-channel-guide-title" className="space-y-3.5">
-      {/* 1. Header: Title + Live Badge */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
-            <Tv className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2
-                id="live-channel-guide-title"
-                className="text-base font-bold text-foreground leading-tight whitespace-nowrap"
-              >
-                {t("tv.channelGuide")}
-              </h2>
-              <span className="whitespace-nowrap shrink-0 inline-flex flex-row items-center gap-1.5 text-[10px] font-mono font-bold text-red-500 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shrink-0" />
-                <span>{formatNumber(filteredChannels.length)} {t("tv.liveBadge")}</span>
-              </span>
-            </div>
-            <p className="text-[11px] text-muted-foreground font-medium truncate mt-0.5">
-              Official Worldwide &amp; Indian Free-To-Air Broadcasts
-            </p>
-          </div>
-        </div>
-      </div>
+  const hasFilters = selectedRegion !== "ALL" || selectedCategory !== "ALL" || searchQuery.trim() !== "";
+  const resetFilters = () => {
+    setSelectedRegion("ALL");
+    setSelectedCategory("ALL");
+    setSearchQuery("");
+  };
 
-      {/* 2. Full-Width Search Bar */}
-      <div className="relative w-full">
-        <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <Input
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={`${t("common.search")}...`}
-          className="pl-8 pr-8 h-8 text-xs bg-card/60 border-border/50 rounded-xl focus-visible:ring-1 focus-visible:ring-primary w-full"
-        />
-        {searchQuery && (
+  // Keep the playing channel visible in the list (e.g. after Prev/Next).
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !active) return;
+    const top = active.offsetTop - list.offsetTop;
+    if (top < list.scrollTop || top + active.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTo({ top: Math.max(0, top - 8), behavior: "smooth" });
+    }
+  }, [activeChannel.id, filteredChannels]);
+
+  return (
+    <section aria-labelledby="live-channel-guide-title" className="flex flex-col gap-3 min-h-0">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Tv className="w-4 h-4 text-primary shrink-0" />
+          <h2 id="live-channel-guide-title" className="text-base font-semibold text-foreground leading-tight truncate">
+            {t("tv.channelGuide")}
+          </h2>
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-500 shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+            {formatNumber(filteredChannels.length)} {t("tv.liveBadge")}
+          </span>
+        </div>
+        {hasFilters && (
           <button
-            onClick={() => setSearchQuery("")}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-            aria-label="Clear search"
+            type="button"
+            onClick={resetFilters}
+            className="text-xs text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
           >
-            <X className="w-3.5 h-3.5" />
+            Clear filters
           </button>
         )}
       </div>
 
-      {/* 3. Country / Region Selector Strip */}
-      <div className="space-y-1">
-        <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground px-0.5">
-          <span className="flex items-center gap-1">
-            <Globe className="w-3 h-3 text-primary" />
-            <span>Country &amp; Region</span>
-          </span>
-          {selectedRegion !== "ALL" && (
-            <button
-              onClick={() => setSelectedRegion("ALL")}
-              className="text-[10px] text-primary hover:underline cursor-pointer"
-            >
-              Show all
-            </button>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
-          {CHANNEL_REGIONS.map((region) => {
-            const isSelected = selectedRegion === region.id;
-            const count = regionCounts[region.id] || 0;
-            if (region.id !== "ALL" && count === 0) return null;
-
-            return (
-              <button
-                key={region.id}
-                onClick={() => setSelectedRegion(region.id)}
-                className={clsx(
-                  "px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all duration-200 border flex items-center gap-1.5 cursor-pointer select-none",
-                  isSelected
-                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                    : "bg-card/70 hover:bg-card text-muted-foreground hover:text-foreground border-border/40"
-                )}
-              >
-                <span>{region.flag}</span>
-                <span>{region.name}</span>
-                <span
-                  className={clsx(
-                    "text-[10px] px-1.5 py-0.2 rounded-full font-mono",
-                    isSelected
-                      ? "bg-primary-foreground/20 text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Search */}
+      <div className="relative w-full">
+        <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Input
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search channels, countries, languages"
+          aria-label="Search channels"
+          className="pl-9 pr-9 h-9 text-sm bg-muted/40 border-border/50 rounded-full focus-visible:ring-1 focus-visible:ring-primary w-full"
+        />
+        {searchQuery && (
+          <button
+            onClick={() => setSearchQuery("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+            aria-label="Clear search"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
-      {/* 4. Category Filter Pills */}
-      <div className="space-y-1">
-        <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground px-0.5">
-          <span>Categories &amp; Genres</span>
-          {selectedCategory !== "ALL" && (
-            <button
-              onClick={() => setSelectedCategory("ALL")}
-              className="text-[10px] text-primary hover:underline cursor-pointer"
+      {/* Country chips */}
+      <ChipScroller ariaLabel="Filter by country or region">
+        {CHANNEL_REGIONS.map((region) => {
+          const count = regionCounts[region.id] || 0;
+          if (region.id !== "ALL" && count === 0) return null;
+          return (
+            <Chip
+              key={region.id}
+              selected={selectedRegion === region.id}
+              onClick={() => setSelectedRegion(region.id)}
+              count={count}
             >
-              Reset category
-            </button>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
-          {CHANNEL_CATEGORIES.map((cat) => {
-            const isSelected = selectedCategory === cat.id;
-            const count = categoryCounts[cat.id] || 0;
-            // Only show category pill if channels exist in that category for selected region
-            if (cat.id !== "ALL" && count === 0) return null;
+              <span aria-hidden>{region.flag}</span>
+              <span>{region.id === "ALL" ? "All countries" : region.name}</span>
+            </Chip>
+          );
+        })}
+      </ChipScroller>
 
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={clsx(
-                  "px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 border flex items-center gap-1.5 cursor-pointer select-none",
-                  isSelected
-                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                    : "bg-card/70 hover:bg-card text-muted-foreground hover:text-foreground border-border/40"
-                )}
-              >
-                <span>{cat.label}</span>
-                <span
-                  className={clsx(
-                    "text-[10px] px-1.5 py-0.2 rounded-full font-mono",
-                    isSelected
-                      ? "bg-primary-foreground/20 text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* Category chips */}
+      <ChipScroller ariaLabel="Filter by category">
+        {CHANNEL_CATEGORIES.map((cat) => {
+          const count = categoryCounts[cat.id] || 0;
+          if (cat.id !== "ALL" && count === 0) return null;
+          return (
+            <Chip
+              key={cat.id}
+              selected={selectedCategory === cat.id}
+              onClick={() => setSelectedCategory(cat.id)}
+              count={count}
+            >
+              {cat.id === "ALL" ? "All genres" : cat.label}
+            </Chip>
+          );
+        })}
+      </ChipScroller>
 
-      {/* 5. Vertical Channels List */}
+      {/* Channel list */}
       <div
+        ref={listRef}
         role="list"
         aria-label="Free-To-Air Live TV Channels List"
-        className="space-y-2.5 max-h-[560px] overflow-y-auto pr-1.5 scrollbar-thin scrollbar-thumb-border/50"
+        className="flex flex-col gap-1 -mx-2 px-2 overflow-y-auto overscroll-contain max-h-[560px] lg:max-h-[calc(100vh-20rem)] lg:min-h-[420px] scrollbar-thin"
       >
         {filteredChannels.length > 0 ? (
           filteredChannels.map((channel) => (
@@ -252,23 +208,15 @@ export function ChannelGuide({
             </div>
           ))
         ) : (
-          <div className="py-12 text-center space-y-2 rounded-xl bg-card/40 border border-border/40">
-            <Radio className="w-8 h-8 text-muted-foreground/60 mx-auto animate-pulse" />
-            <p className="text-sm font-semibold text-foreground">
-              No channels match your filter
-            </p>
-            <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-              Try switching country, category, or clear your search term.
-            </p>
+          <div className="py-12 text-center space-y-2">
+            <Radio className="w-7 h-7 text-muted-foreground/60 mx-auto" />
+            <p className="text-sm font-medium text-foreground">No channels match</p>
+            <p className="text-xs text-muted-foreground">Try another country or genre, or clear your search.</p>
             <button
-              onClick={() => {
-                setSelectedRegion("ALL");
-                setSelectedCategory("ALL");
-                setSearchQuery("");
-              }}
-              className="text-xs text-primary font-semibold hover:underline mt-2 inline-block cursor-pointer"
+              onClick={resetFilters}
+              className="text-xs text-primary font-medium hover:underline mt-1 cursor-pointer"
             >
-              Reset All Filters
+              Clear filters
             </button>
           </div>
         )}

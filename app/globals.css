@@ -129,3 +129,16 @@
 .safe-bottom {
   padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
 }
+
+/* Hide scrollbars on horizontal chip rows while keeping them scrollable */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+}
