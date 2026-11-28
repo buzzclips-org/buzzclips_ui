@@ -32,6 +32,7 @@ export const ja: TranslationDictionary = {
     watchHistory: "再生履歴",
     playlists: "再生リスト",
     myVideos: "投稿動画",
+    integrations: "連携",
     profile: "プロフィール",
     theme: "テーマ",
     light: "ライト",

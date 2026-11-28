@@ -168,6 +168,9 @@ export function Navbar() {
                   <DropdownMenuItem asChild>
                     <Link href="/profile">{t("nav.profile")}</Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings/integrations">{t("nav.integrations")}</Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={logout} className="text-red-500">
                     {t("nav.logOut")}
                   </DropdownMenuItem>

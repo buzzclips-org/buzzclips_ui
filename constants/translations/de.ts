@@ -32,6 +32,7 @@ export const de: TranslationDictionary = {
     watchHistory: "Verlauf",
     playlists: "Playlists",
     myVideos: "Meine Videos",
+    integrations: "Integrationen",
     profile: "Profil",
     theme: "Design",
     light: "Hell",

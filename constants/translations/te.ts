@@ -32,6 +32,7 @@ export const te: TranslationDictionary = {
     watchHistory: "చూసిన చరిత్ర",
     playlists: "ప్లేజాబితాలు",
     myVideos: "నా వీడియోలు",
+    integrations: "ఇంటిగ్రేషన్‌లు",
     profile: "ప్రొఫైల్",
     theme: "థీమ్",
     light: "లైట్",

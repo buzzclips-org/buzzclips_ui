@@ -15,5 +15,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/profile", "/profile/edit", "/video/upload", "/my-videos"],
+  matcher: ["/profile", "/profile/edit", "/video/upload", "/my-videos", "/settings", "/settings/:path*"],
 };

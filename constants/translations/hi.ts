@@ -32,6 +32,7 @@ export const hi: TranslationDictionary = {
     watchHistory: "देखे गए वीडियो",
     playlists: "प्लेलिस्ट और सहेजे गए",
     myVideos: "मेरे वीडियो",
+    integrations: "इंटीग्रेशन",
     profile: "प्रोफ़ाइल",
     theme: "थीम",
     light: "लाइट",

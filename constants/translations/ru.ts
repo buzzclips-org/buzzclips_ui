@@ -32,6 +32,7 @@ export const ru: TranslationDictionary = {
     watchHistory: "История",
     playlists: "Плейлисты",
     myVideos: "Мои видео",
+    integrations: "Интеграции",
     profile: "Профиль",
     theme: "Тема",
     light: "Светлая",

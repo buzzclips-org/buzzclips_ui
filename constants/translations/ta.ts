@@ -32,6 +32,7 @@ export const ta: TranslationDictionary = {
     watchHistory: "பார்த்த வரலாறு",
     playlists: "பிளேலிஸ்ட்கள்",
     myVideos: "எனது வீடியோக்கள்",
+    integrations: "ஒருங்கிணைப்புகள்",
     profile: "சுயவிவரம்",
     theme: "தீம்",
     light: "வெளிச்சம்",

@@ -32,6 +32,7 @@ export const bn: TranslationDictionary = {
     watchHistory: "ইতিহাস",
     playlists: "প্লেলিস্টসমূহ",
     myVideos: "আমার ভিডিও",
+    integrations: "ইন্টিগ্রেশন",
     profile: "প্রোফাইল",
     theme: "থিম",
     light: "লাইট",

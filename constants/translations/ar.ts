@@ -32,6 +32,7 @@ export const ar: TranslationDictionary = {
     watchHistory: "سجل المشاهدة",
     playlists: "قوائم التشغيل",
     myVideos: "فيديوهاتي",
+    integrations: "التكاملات",
     profile: "الملف الشخصي",
     theme: "المظهر",
     light: "فاتح",

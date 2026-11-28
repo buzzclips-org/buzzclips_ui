@@ -30,6 +30,7 @@ export const en = {
     watchHistory: "Watch History",
     playlists: "Playlists & Saved",
     myVideos: "My Videos",
+    integrations: "Integrations",
     profile: "Profile",
     theme: "Theme",
     light: "Light",
