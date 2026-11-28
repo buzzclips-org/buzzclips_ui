@@ -53,9 +53,12 @@ pipeline {
                     node -v
                     npm -v
 
-                    # Cache and install dependencies
-                    if [ ! -d "node_modules" ]; then
+                    # Cache dependencies, but reinstall whenever package-lock.json changes
+                    # so lint/tests never run against stale packages after an upgrade.
+                    LOCK_HASH=$(sha256sum package-lock.json | cut -d' ' -f1)
+                    if [ ! -d "node_modules" ] || [ "$(cat node_modules/.lock-hash 2>/dev/null)" != "$LOCK_HASH" ]; then
                         npm ci || npm install
+                        echo "$LOCK_HASH" > node_modules/.lock-hash
                     fi
                 '''
             }
